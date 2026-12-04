@@ -1,48 +1,64 @@
+#![deny(missing_docs)]
+
+//! lodash-style array utilities: chunking, filtering, set operations,
+//! grouping, sampling and shuffling over slices. Zero dependencies.
+
 use std::collections::HashMap;
 use std::hash::Hash;
 
+/// Splits into chunks of `size`; the last chunk may be short.
 pub fn chunk<T: Clone>(values: &[T], size: usize) -> Vec<Vec<T>> {
     let size = size.max(1);
     values.chunks(size).map(|c| c.to_vec()).collect()
 }
 
+/// Drops `None` entries, unwrapping the rest.
 pub fn compact<T: Clone>(values: &[Option<T>]) -> Vec<T> {
     values.iter().filter_map(|v| v.clone()).collect()
 }
 
+/// Values of `a` not present in `b`.
 pub fn difference<T: PartialEq + Clone>(a: &[T], b: &[T]) -> Vec<T> {
     a.iter().filter(|item| !b.contains(item)).cloned().collect()
 }
 
+/// Skips the first `n` values.
 pub fn drop_<T: Clone>(values: &[T], n: usize) -> Vec<T> {
     values.iter().skip(n).cloned().collect()
 }
 
+/// Skips the last `n` values.
 pub fn drop_right<T: Clone>(values: &[T], n: usize) -> Vec<T> {
     let n = n.min(values.len());
     values[..values.len() - n].to_vec()
 }
 
+/// The first value, cloned.
 pub fn first<T: Clone>(values: &[T]) -> Option<T> {
     values.first().cloned()
 }
 
+/// The last value, cloned.
 pub fn last<T: Clone>(values: &[T]) -> Option<T> {
     values.last().cloned()
 }
 
+/// The value at `n`, cloned.
 pub fn nth<T: Clone>(values: &[T], n: usize) -> Option<T> {
     values.get(n).cloned()
 }
 
+/// The first `n` values.
 pub fn take<T: Clone>(values: &[T], n: usize) -> Vec<T> {
     values.iter().take(n).cloned().collect()
 }
 
+/// Flattens one level of nesting.
 pub fn flatten<T: Clone>(values: &[Vec<T>]) -> Vec<T> {
     values.iter().flatten().cloned().collect()
 }
 
+/// First occurrences only, preserving order.
 pub fn uniq<T: PartialEq + Clone>(values: &[T]) -> Vec<T> {
     let mut out: Vec<T> = Vec::new();
     for v in values {
@@ -53,10 +69,12 @@ pub fn uniq<T: PartialEq + Clone>(values: &[T]) -> Vec<T> {
     out
 }
 
+/// Concatenation of `a` and `b` deduplicated in order.
 pub fn union<T: PartialEq + Clone>(a: &[T], b: &[T]) -> Vec<T> {
     uniq(&[a.to_vec(), b.to_vec()].concat())
 }
 
+/// Values of `a` also present in `b`, deduplicated.
 pub fn intersection<T: PartialEq + Clone>(a: &[T], b: &[T]) -> Vec<T> {
     let mut out = Vec::new();
     for v in a {
@@ -67,12 +85,14 @@ pub fn intersection<T: PartialEq + Clone>(a: &[T], b: &[T]) -> Vec<T> {
     out
 }
 
+/// Symmetric difference: values appearing in exactly one input.
 pub fn xor<T: PartialEq + Clone>(a: &[T], b: &[T]) -> Vec<T> {
     let mut out = difference(a, b);
     out.extend(difference(b, a));
     out
 }
 
+/// Values of `a` excluding every value listed.
 pub fn without<T: PartialEq + Clone>(a: &[T], values: &[T]) -> Vec<T> {
     a.iter()
         .filter(|item| !values.contains(item))
@@ -80,10 +100,12 @@ pub fn without<T: PartialEq + Clone>(a: &[T], values: &[T]) -> Vec<T> {
         .collect()
 }
 
+/// Removes all listed values from `a` in place.
 pub fn pull<T: PartialEq>(a: &mut Vec<T>, values: &[T]) {
     a.retain(|item| !values.contains(item));
 }
 
+/// Groups references by computed key, preserving encounter order inside each group.
 pub fn group_by<T, K, F>(values: &[T], key_fn: F) -> HashMap<K, Vec<&T>>
 where
     K: Hash + Eq,
@@ -96,6 +118,7 @@ where
     out
 }
 
+/// Splits references into (matching, not matching) the predicate.
 pub fn partition<T, F>(values: &[T], predicate: F) -> (Vec<&T>, Vec<&T>)
 where
     F: Fn(&T) -> bool,
@@ -112,6 +135,7 @@ where
     (matched, rest)
 }
 
+/// References NOT matching the predicate (inverse of filter).
 pub fn reject<T, F>(values: &[T], predicate: F) -> Vec<&T>
 where
     F: Fn(&T) -> bool,
@@ -119,6 +143,7 @@ where
     values.iter().filter(|v| !predicate(v)).collect()
 }
 
+/// Whether `value` occurs in `values`.
 pub fn includes<T: PartialEq>(values: &[T], value: &T) -> bool {
     values.contains(value)
 }
@@ -139,6 +164,7 @@ fn seeded_rng() -> u64 {
     splitmix64(nanos ^ splitmix64(std::process::id() as u64))
 }
 
+/// Fisher-Yates shuffle seeded from the system clock.
 pub fn shuffle<T: Clone>(values: &[T]) -> Vec<T> {
     let mut out = values.to_vec();
     let mut state = seeded_rng();
@@ -150,6 +176,7 @@ pub fn shuffle<T: Clone>(values: &[T]) -> Vec<T> {
     out
 }
 
+/// One random value.
 pub fn sample<T: Clone>(values: &[T]) -> Option<T> {
     let state = seeded_rng();
     if values.is_empty() {
@@ -160,6 +187,7 @@ pub fn sample<T: Clone>(values: &[T]) -> Option<T> {
     }
 }
 
+/// Up to `n` random values without repetition.
 pub fn sample_size<T: Clone>(values: &[T], n: usize) -> Vec<T> {
     shuffle(values)
         .into_iter()
